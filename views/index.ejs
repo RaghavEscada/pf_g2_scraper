@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pocket Fund - G2 Scraper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'vercel-bg': '#000000',
+            'vercel-fg': '#fafafa',
+            'vercel-gray': '#171717',
+            'vercel-border': '#333333',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .gradient-text {
+      background: linear-gradient(to right, #ffffff, #888888);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .log-entry { 
+      animation: slideIn 0.2s ease-out; 
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .glow {
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+    }
+    .animate-pulse-slow {
+      animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-black text-white">
+  <!-- Background grid effect -->
+  <div class="fixed inset-0 bg-[linear-gradient(to_right,#1a1a1a_1px,transparent_1px),linear-gradient(to_bottom,#1a1a1a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)]"></div>
+
+  <div class="relative min-h-screen">
+    <!-- Header -->
+    <div class="border-b border-vercel-border">
+      <div class="max-w-7xl mx-auto px-6 py-8">
+        <div class="flex items-center gap-4 mb-2">
+          <img src="/pflogobg.webp" alt="Logo" class="h-12 w-auto" />
+          <h1 class="text-4xl font-bold gradient-text">
+            Pocket Fund's G2 Scraper
+          </h1>
+        </div>
+        <p class="text-gray-400 text-sm">
+          Extract company and CEO data from G2 categories
+        </p>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left Panel - Input -->
+        <div class="lg:col-span-1 space-y-6">
+          <!-- Config Card -->
+          <div class="bg-vercel-gray border border-vercel-border rounded-lg p-6 glow">
+            <h2 class="text-lg font-semibold mb-6">Configuration</h2>
+            
+            <form id="scraperForm" class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                  G2 Category URL
+                </label>
+                <input 
+                  type="url" 
+                  id="urlInput" 
+                  required
+                  placeholder="https://www.g2.com/categories/..."
+                  class="w-full px-4 py-2.5 bg-black border border-vercel-border rounded-lg text-white placeholder-gray-600 focus:border-white focus:outline-none transition"
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                  Companies to scrape
+                </label>
+                <input 
+                  type="number" 
+                  id="maxCompanies" 
+                  value="10"
+                  min="1"
+                  max="50"
+                  class="w-full px-4 py-2.5 bg-black border border-vercel-border rounded-lg text-white focus:border-white focus:outline-none transition"
+                />
+              </div>
+
+              <button 
+                type="submit" 
+                id="startButton"
+                class="w-full bg-white text-black font-medium py-2.5 px-6 rounded-lg hover:bg-gray-200 transition duration-200"
+              >
+                Start Scraping
+              </button>
+              <button 
+                type="button" 
+                id="stopButton"
+                class="w-full bg-red-600 text-white font-medium py-2.5 px-6 rounded-lg hover:bg-red-700 transition duration-200 hidden"
+                onclick="stopScraping()"
+              >
+                Stop Scraping
+              </button>
+            </form>
+
+            <!-- Quick Links -->
+            <div class="mt-6 pt-6 border-t border-vercel-border">
+              <h3 class="text-xs font-medium text-gray-400 mb-3 uppercase tracking-wider">Quick Start</h3>
+              <div class="space-y-2 text-sm">
+                <button onclick="fillURL('https://www.g2.com/categories/conversation-intelligence/mid-market')" 
+                  class="block w-full text-left px-3 py-2 hover:bg-black rounded text-gray-300 hover:text-white transition text-xs">
+                  → Conversation Intelligence
+                </button>
+                <button onclick="fillURL('https://www.g2.com/categories/workplace-innovation-platforms/mid-market')" 
+                  class="block w-full text-left px-3 py-2 hover:bg-black rounded text-gray-300 hover:text-white transition text-xs">
+                  → Workplace Innovation
+                </button>
+                <button onclick="fillURL('https://www.g2.com/categories/ap-automation/mid-market')" 
+                  class="block w-full text-left px-3 py-2 hover:bg-black rounded text-gray-300 hover:text-white transition text-xs">
+                  → AP Automation
+                </button>
+                <button onclick="fillURL('https://www.g2.com/categories/hr-analytics')" 
+                  class="block w-full text-left px-3 py-2 hover:bg-black rounded text-gray-300 hover:text-white transition text-xs">
+                  → HR Analytics
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats Card -->
+          <div id="statsCard" class="bg-vercel-gray border border-vercel-border rounded-lg p-6 hidden">
+            <h3 class="text-sm font-medium text-gray-400 mb-4 uppercase tracking-wider">Statistics</h3>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="text-center p-4 bg-black rounded-lg border border-vercel-border">
+                <div class="text-3xl font-bold text-white" id="successCount">0</div>
+                <div class="text-xs text-gray-500 mt-1">Scraped</div>
+              </div>
+              <div class="text-center p-4 bg-black rounded-lg border border-vercel-border">
+                <div class="text-3xl font-bold text-gray-400" id="totalCount">0</div>
+                <div class="text-xs text-gray-500 mt-1">Total</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Card -->
+          <div id="progressCard" class="bg-vercel-gray border border-vercel-border rounded-lg p-6 hidden">
+            <h3 class="text-sm font-medium text-gray-400 mb-4 uppercase tracking-wider">Progress</h3>
+            <div class="space-y-3">
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-400" id="progressText">0 / 0</span>
+                <span class="text-white font-medium" id="progressPercent">0%</span>
+              </div>
+              <div class="w-full bg-vercel-border rounded-full h-1.5 overflow-hidden">
+                <div id="progressBar" class="bg-white h-1.5 transition-all duration-300 ease-out" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel - Results -->
+        <div class="lg:col-span-2 space-y-6">
+          <!-- Console Logs -->
+          <div class="bg-vercel-gray border border-vercel-border rounded-lg overflow-hidden">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-vercel-border">
+              <h2 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Console</h2>
+              <button onclick="clearLogs()" class="text-xs text-gray-500 hover:text-white transition">Clear</button>
+            </div>
+            <div id="logsContainer" class="bg-black p-4 h-64 overflow-y-auto font-mono text-xs">
+              <div class="text-green-400 font-semibold mb-2">🎯 Welcome to Pocket Fund's G2 Scraper</div>
+              <div class="text-gray-400 mb-1">Ready to extract company and CEO data from G2 categories</div>
+              <div class="text-gray-600 mt-2">→ Waiting for input...</div>
+            </div>
+          </div>
+
+          <!-- Results Table -->
+          <div id="resultsCard" class="bg-vercel-gray border border-vercel-border rounded-lg overflow-hidden hidden">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-vercel-border">
+              <h2 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Results</h2>
+              <button id="downloadButton" class="hidden bg-white text-black text-xs px-4 py-2 rounded hover:bg-gray-200 transition font-medium">
+                Download CSV
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="min-w-full">
+                <thead class="bg-black border-b border-vercel-border">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Company</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">CEO</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Handles</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Rating</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTable" class="divide-y divide-vercel-border">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let currentFilename = '';
+
+    socket.on('connect', () => {
+      console.log('✅ Connected to server');
+      addLog('Connected to server', 'success');
+    });
+
+    socket.on('connect_error', (error) => {
+      console.error('❌ Connection error:', error);
+      addLog('Connection error: ' + error.message, 'error');
+    });
+
+    function addLog(message, type = 'info') {
+      const logsContainer = document.getElementById('logsContainer');
+      const logEntry = document.createElement('div');
+      logEntry.className = 'log-entry mb-1';
+      
+      const colors = {
+        info: 'text-blue-400',
+        success: 'text-green-400',
+        error: 'text-red-400',
+        warning: 'text-yellow-400'
+      };
+
+      const prefixes = {
+        info: '→',
+        success: '✓',
+        error: '✗',
+        warning: '⚠'
+      };
+
+      logEntry.className += ' ' + colors[type];
+      logEntry.textContent = `${prefixes[type]} ${message}`;
+      logsContainer.appendChild(logEntry);
+      logsContainer.scrollTop = logsContainer.scrollHeight;
+    }
+
+    function fillURL(url) {
+      document.getElementById('urlInput').value = url;
+    }
+
+    function clearLogs() {
+      document.getElementById('logsContainer').innerHTML = '<div class="text-green-400 font-semibold mb-2">🎯 Welcome to Pocket Fund\'s G2 Scraper</div><div class="text-gray-400 mb-1">Ready to extract company and CEO data from G2 categories</div><div class="text-gray-600 mt-2">→ Logs cleared...</div>';
+    }
+
+    const scraperForm = document.getElementById('scraperForm');
+    if (scraperForm) {
+      scraperForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        try {
+          const url = document.getElementById('urlInput').value;
+          const maxCompanies = parseInt(document.getElementById('maxCompanies').value);
+
+          if (!url.includes('g2.com')) {
+            alert('Please enter a valid G2.com URL');
+            return;
+          }
+
+          if (!socket.connected) {
+            alert('Not connected to server. Please refresh the page.');
+            return;
+          }
+
+          document.getElementById('startButton').disabled = true;
+          document.getElementById('startButton').textContent = 'Scraping...';
+          document.getElementById('startButton').classList.add('opacity-50');
+          document.getElementById('stopButton').classList.remove('hidden');
+          document.getElementById('progressCard').classList.remove('hidden');
+          document.getElementById('statsCard').classList.remove('hidden');
+          document.getElementById('resultsCard').classList.remove('hidden');
+          document.getElementById('logsContainer').innerHTML = '';
+          document.getElementById('resultsTable').innerHTML = '';
+          document.getElementById('totalCount').textContent = maxCompanies;
+          document.getElementById('successCount').textContent = '0';
+
+          socket.emit('start-scraping', { url, maxCompanies });
+        } catch (error) {
+          console.error('Error submitting form:', error);
+          alert('Error: ' + error.message);
+        }
+      });
+    }
+
+    socket.on('log', (data) => {
+      const logsContainer = document.getElementById('logsContainer');
+      const logEntry = document.createElement('div');
+      logEntry.className = 'log-entry mb-1';
+      
+      const colors = {
+        info: 'text-blue-400',
+        success: 'text-green-400',
+        error: 'text-red-400',
+        warning: 'text-yellow-400'
+      };
+
+      const prefixes = {
+        info: '→',
+        success: '✓',
+        error: '✗',
+        warning: '⚠'
+      };
+
+      logEntry.className += ' ' + colors[data.type];
+      logEntry.textContent = `${prefixes[data.type]} ${data.message}`;
+      logsContainer.appendChild(logEntry);
+      logsContainer.scrollTop = logsContainer.scrollHeight;
+    });
+
+    socket.on('progress', (data) => {
+      document.getElementById('progressText').textContent = `${data.current} / ${data.total}`;
+      document.getElementById('progressPercent').textContent = `${data.progress}%`;
+      document.getElementById('progressBar').style.width = `${data.progress}%`;
+    });
+
+    socket.on('company-added', (company) => {
+      const table = document.getElementById('resultsTable');
+      const row = document.createElement('tr');
+      row.className = 'hover:bg-black transition';
+      
+      const ceoName = company.ceoFirstName && company.ceoLastName 
+        ? `${company.ceoFirstName} ${company.ceoLastName}` 
+        : '-';
+      
+      const handles = [];
+      if (company.ceoLinkedInHandle) handles.push(`<span class="inline-block bg-white/10 text-white text-xs px-2 py-1 rounded border border-white/20">LI: ${company.ceoLinkedInHandle}</span>`);
+      if (company.ceoTwitterHandle) handles.push(`<span class="inline-block bg-white/10 text-white text-xs px-2 py-1 rounded border border-white/20">${company.ceoTwitterHandle}</span>`);
+      if (company.companyLinkedInHandle) handles.push(`<span class="inline-block bg-white/5 text-gray-400 text-xs px-2 py-1 rounded border border-white/10">Co: ${company.companyLinkedInHandle}</span>`);
+      if (company.companyTwitterHandle) handles.push(`<span class="inline-block bg-white/5 text-gray-400 text-xs px-2 py-1 rounded border border-white/10">Co: ${company.companyTwitterHandle}</span>`);
+      
+      const handlesHtml = handles.length > 0 ? handles.join(' ') : '<span class="text-gray-600">-</span>';
+      
+      row.innerHTML = `
+        <td class="px-6 py-4">
+          <div class="font-medium text-white text-sm">${company.companyName}</div>
+          <div class="text-gray-500 text-xs mt-1">${company.website}</div>
+        </td>
+        <td class="px-6 py-4">
+          <div class="text-gray-300 text-sm">${ceoName}</div>
+        </td>
+        <td class="px-6 py-4">
+          <div class="flex flex-wrap gap-1">${handlesHtml}</div>
+        </td>
+        <td class="px-6 py-4">
+          <div class="text-white text-sm">${company.g2Rating || '-'}</div>
+          <div class="text-gray-500 text-xs mt-1">${company.g2Reviews || ''}</div>
+        </td>
+      `;
+      table.appendChild(row);
+
+      const currentSuccess = parseInt(document.getElementById('successCount').textContent);
+      document.getElementById('successCount').textContent = currentSuccess + 1;
+    });
+
+    function stopScraping() {
+      if (confirm('Are you sure you want to stop scraping? Progress will be saved.')) {
+        socket.emit('stop-scraping');
+        document.getElementById('stopButton').classList.add('hidden');
+      }
+    }
+
+    socket.on('scraping-complete', (data) => {
+      document.getElementById('startButton').disabled = false;
+      document.getElementById('startButton').textContent = 'Start Scraping';
+      document.getElementById('startButton').classList.remove('opacity-50');
+      document.getElementById('stopButton').classList.add('hidden');
+      
+      if (data.filename) {
+        currentFilename = data.filename;
+        const downloadBtn = document.getElementById('downloadButton');
+        downloadBtn.classList.remove('hidden');
+        downloadBtn.onclick = () => window.open('/' + data.filename, '_blank');
+      }
+    });
+
+    socket.on('scraping-stopped', (data) => {
+      document.getElementById('startButton').disabled = false;
+      document.getElementById('startButton').textContent = 'Start Scraping';
+      document.getElementById('startButton').classList.remove('opacity-50');
+      document.getElementById('stopButton').classList.add('hidden');
+      
+      if (data.filename && data.results.length > 0) {
+        currentFilename = data.filename;
+        const downloadBtn = document.getElementById('downloadButton');
+        downloadBtn.classList.remove('hidden');
+        downloadBtn.onclick = () => window.open('/' + data.filename, '_blank');
+      }
+    });
+
+    socket.on('scraping-error', (data) => {
+      document.getElementById('startButton').disabled = false;
+      document.getElementById('startButton').textContent = 'Start Scraping';
+      document.getElementById('startButton').classList.remove('opacity-50');
+      document.getElementById('stopButton').classList.add('hidden');
+      alert('Error: ' + data.error);
+    });
+  </script>
+</body>
+</html>
