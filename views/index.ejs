@@ -45,6 +45,28 @@
     .animate-pulse-slow {
       animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
+    .menu-bg {
+      background-image: url('/menubg.jpeg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      position: relative;
+    }
+    .menu-bg::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(23, 23, 23, 0.7);
+      border-radius: 0.5rem;
+      z-index: 0;
+    }
+    .menu-bg > * {
+      position: relative;
+      z-index: 1;
+    }
   </style>
 </head>
 <body class="bg-black text-white">
@@ -61,8 +83,8 @@
             Pocket Fund's G2 Scraper
           </h1>
         </div>
-        <p class="text-gray-400 text-sm">
-          Extract company and CEO data from G2 categories
+        <p class="text-gray-400 text-sm"> 
+          Extract company and CEO data from G2 Categories
         </p>
       </div>
     </div>
@@ -74,7 +96,7 @@
         <!-- Left Panel - Input -->
         <div class="lg:col-span-1 space-y-6">
           <!-- Config Card -->
-          <div class="bg-vercel-gray border border-vercel-border rounded-lg p-6 glow">
+          <div class="menu-bg border border-vercel-border rounded-lg p-6 glow">
             <h2 class="text-lg font-semibold mb-6">Configuration</h2>
             
             <form id="scraperForm" class="space-y-4">
